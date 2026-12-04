@@ -43,6 +43,14 @@ Der Server lauscht auf allen Netzwerkschnittstellen und gibt beim Start die WLAN
 auf dem Rechner über `localhost`, zeigt der QR-Code automatisch auf die WLAN-Adresse, damit Handys im selben
 Netz beitreten können.
 
+### Auf YunoHost installieren
+
+Es gibt ein fertiges [YunoHost-Paket](https://github.com/nebocamin/schulze-vote_ynh):
+
+```sh
+sudo yunohost app install https://github.com/nebocamin/schulze-vote_ynh
+```
+
 ### Einstellungen (Umgebungsvariablen)
 
 | Variable     | Standard              | Bedeutung                                                           |
