@@ -10,14 +10,13 @@ const esc = (value) =>
 const tokenKey = (id) => `schulze:token:${id}`;
 const getToken = (id) => localStorage.getItem(tokenKey(id));
 const setToken = (id, token) => localStorage.setItem(tokenKey(id), token);
-const clearToken = (id) => localStorage.removeItem(tokenKey(id));
 const savedName = () => localStorage.getItem('schulze:name') ?? '';
 const saveName = (name) => localStorage.setItem('schulze:name', name);
 
 async function api(method, url, body, token) {
   const headers = {};
   if (body) headers['content-type'] = 'application/json';
-  if (token) headers.authorization = `Bearer ${token}`;
+  if (token) headers['x-vote-token'] = token;
   const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -139,7 +138,6 @@ async function refresh() {
     const token = getToken(c.id);
     const state = await api('GET', `api/sessions/${c.id}`, null, token);
     if (c !== current || seq !== c.seq) return;
-    if (token && !state.me) clearToken(c.id);
     if (c.state && c.state.status !== state.status) c.notice = null;
     c.state = state;
     c.error = null;

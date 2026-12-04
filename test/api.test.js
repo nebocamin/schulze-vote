@@ -107,3 +107,16 @@ test('läuft unter einem Unterpfad aus PUBLIC_URL', async () => {
     sub.close();
   }
 });
+
+test('Token im eigenen Header übersteht einen von SSO überschriebenen Authorization-Header', async () => {
+  const { id, token } = (await call('POST', '/api/sessions', { title: 'SSO', options: ['a', 'b'], name: 'Lea' })).data;
+  const headers = {
+    'x-vote-token': token,
+    // So setzt YunoHosts SSOwat den Header für angemeldete Benutzer
+    authorization: `Basic ${Buffer.from('admin:-').toString('base64')}`,
+  };
+  const state = await (await fetch(`${base}/api/sessions/${id}`, { headers })).json();
+  assert.equal(state.me?.isCreator, true);
+  const start = await fetch(`${base}/api/sessions/${id}/start`, { method: 'POST', headers });
+  assert.equal(start.status, 200);
+});
