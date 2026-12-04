@@ -1,0 +1,36 @@
+{
+  "name": "schulze-vote",
+  "version": "1.0.0",
+  "description": "Mobile Team-Abstimmungen nach der Schulze-Methode mit QR-Code-Beitritt",
+  "keywords": [
+    "schulze",
+    "voting",
+    "abstimmung",
+    "condorcet",
+    "ranked-choice",
+    "qr-code"
+  ],
+  "license": "AGPL-3.0-only",
+  "author": "nebocamin",
+  "homepage": "https://github.com/nebocamin/schulze-vote#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nebocamin/schulze-vote.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nebocamin/schulze-vote/issues"
+  },
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}
