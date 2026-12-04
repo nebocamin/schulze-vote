@@ -81,3 +81,29 @@ test('QR-Code und Seitenauslieferung', async () => {
   assert.equal((await fetch(`${base}/../package.json`)).status, 404);
   assert.equal((await call('GET', '/api/sessions/NOPE99')).status, 404);
 });
+
+test('läuft unter einem Unterpfad aus PUBLIC_URL', async () => {
+  const sub = createApp({ store: new Store(null), publicUrl: 'https://vote.example/team/abstimmung/' });
+  await new Promise((resolve) => sub.listen(0, '127.0.0.1', resolve));
+  const root = `http://127.0.0.1:${sub.address().port}/team/abstimmung`;
+  try {
+    const res = await fetch(`${root}/api/sessions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'T', options: ['a', 'b'], name: 'X' }),
+    });
+    const { id, token } = await res.json();
+    const state = await (await fetch(`${root}/api/sessions/${id}`, { headers: { authorization: `Bearer ${token}` } })).json();
+    assert.equal(state.joinUrl, `https://vote.example/team/abstimmung/s/${id}`);
+    assert.equal(state.me.isCreator, true);
+
+    for (const page of [`${root}`, `${root}/`, `${root}/s/${id}`]) {
+      assert.match(await (await fetch(page)).text(), /<base href="\/team\/abstimmung\/">/);
+    }
+    assert.equal((await fetch(`${root}/app.js`)).status, 200);
+    assert.equal((await fetch(`${root}/api/sessions/${id}/qr.svg`)).status, 200);
+  } finally {
+    sub.closeAllConnections();
+    sub.close();
+  }
+});

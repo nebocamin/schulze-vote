@@ -1,5 +1,7 @@
 const $app = document.getElementById('app');
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+// Alle URLs sind relativ zu <base href>, damit die App auch unter einem Unterpfad läuft.
+const BASE = new URL(document.baseURI).pathname;
 
 const letter = (i) => LETTERS[i] ?? String(i + 1);
 const esc = (value) =>
@@ -38,7 +40,8 @@ function navigate(url) {
 function route() {
   current?.events?.close();
   current = null;
-  const match = location.pathname.match(/^\/s\/([A-Za-z0-9]+)\/?$/);
+  const relative = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname.slice(1);
+  const match = relative.match(/^s\/([A-Za-z0-9]+)\/?$/);
   if (match) openSession(match[1].toUpperCase());
   else renderHome();
   window.scrollTo(0, 0);
@@ -106,14 +109,14 @@ $app.addEventListener('keydown', (e) => {
 async function createSession(form) {
   const data = new FormData(form);
   const name = String(data.get('name')).trim();
-  const { id, token } = await api('POST', '/api/sessions', {
+  const { id, token } = await api('POST', 'api/sessions', {
     title: data.get('title'),
     options: data.getAll('option'),
     name,
   });
   saveName(name);
   setToken(id, token);
-  navigate(`/s/${id}`);
+  navigate(`s/${id}`);
 }
 
 /* ---------- Abstimmung ---------- */
@@ -123,7 +126,7 @@ async function openSession(id) {
   $app.innerHTML = '<p class="muted center">Lade …</p>';
   await refresh();
   if (!current || current.id !== id || !current.state) return;
-  const events = new EventSource(`/api/sessions/${id}/events`);
+  const events = new EventSource(`api/sessions/${id}/events`);
   events.addEventListener('update', () => refresh());
   current.events = events;
 }
@@ -134,7 +137,7 @@ async function refresh() {
   const seq = ++c.seq;
   try {
     const token = getToken(c.id);
-    const state = await api('GET', `/api/sessions/${c.id}`, null, token);
+    const state = await api('GET', `api/sessions/${c.id}`, null, token);
     if (c !== current || seq !== c.seq) return;
     if (token && !state.me) clearToken(c.id);
     if (c.state && c.state.status !== state.status) c.notice = null;
@@ -179,7 +182,7 @@ function renderSession() {
   if (!s) {
     $app.innerHTML = `<section class="card">
       <p class="error">${esc(c.error ?? 'Unbekannter Fehler.')}</p>
-      <a href="/" data-link class="button secondary">Zur Startseite</a>
+      <a href="./" data-link class="button secondary">Zur Startseite</a>
     </section>`;
     return;
   }
@@ -310,7 +313,7 @@ function votingView(s, c) {
 function inviteView(s) {
   const share = 'share' in navigator ? '<button class="secondary btn-small" data-action="share">Teilen …</button>' : '';
   const inner = `<div class="invite">
-      <img class="qr" src="/api/sessions/${esc(s.id)}/qr.svg" alt="QR-Code zum Beitreten" width="240" height="240">
+      <img class="qr" src="api/sessions/${esc(s.id)}/qr.svg" alt="QR-Code zum Beitreten" width="240" height="240">
       <a class="join-link" href="${esc(s.joinUrl)}">${esc(s.joinUrl)}</a>
       <div class="row center">
         <button class="secondary btn-small" data-action="copy-link">Link kopieren</button>
@@ -410,7 +413,7 @@ function resultsView(s) {
       <p class="muted small">Gibt es eine Option, die jeden Zweikampf gewinnt (Condorcet-Sieger), gewinnt sie immer auch nach Schulze.</p>
     </details>
     <section class="card center">
-      <a href="/" data-link class="button secondary">Neue Abstimmung anlegen</a>
+      <a href="./" data-link class="button secondary">Neue Abstimmung anlegen</a>
     </section>`;
 }
 
@@ -490,12 +493,12 @@ $app.addEventListener('click', async (e) => {
       return renderSession();
     case 'submit-ballot':
       return runAction(async (c) => {
-        await api('POST', `/api/sessions/${c.id}/ballot`, { ranking: toGroups(c.draft) }, getToken(c.id));
+        await api('POST', `api/sessions/${c.id}/ballot`, { ranking: toGroups(c.draft) }, getToken(c.id));
         c.dirty = false;
         setNotice('ok', 'Deine Stimme wurde gespeichert.');
       });
     case 'start':
-      return runAction((c) => api('POST', `/api/sessions/${c.id}/start`, {}, getToken(c.id)));
+      return runAction((c) => api('POST', `api/sessions/${c.id}/start`, {}, getToken(c.id)));
     case 'close': {
       const s = current.state;
       const missing = s.participants.length - s.ballotCount;
@@ -503,7 +506,7 @@ $app.addEventListener('click', async (e) => {
         ? `${missing} ${missing === 1 ? 'Person hat' : 'Personen haben'} noch nicht abgestimmt. Trotzdem beenden?`
         : 'Abstimmung beenden und Ergebnis für alle anzeigen?';
       if (!confirm(question)) return;
-      return runAction((c) => api('POST', `/api/sessions/${c.id}/close`, {}, getToken(c.id)));
+      return runAction((c) => api('POST', `api/sessions/${c.id}/close`, {}, getToken(c.id)));
     }
     case 'copy-link':
       return copyLink();
@@ -529,7 +532,7 @@ $app.addEventListener('submit', async (e) => {
     } else if (form.dataset.form === 'join') {
       await runAction(async (c) => {
         const name = String(new FormData(form).get('name')).trim();
-        const { token } = await api('POST', `/api/sessions/${c.id}/join`, { name }, null);
+        const { token } = await api('POST', `api/sessions/${c.id}/join`, { name }, null);
         saveName(name);
         setToken(c.id, token);
       });

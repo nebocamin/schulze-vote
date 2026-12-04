@@ -49,7 +49,7 @@ Netz beitreten können.
 | ------------ | --------------------- | ------------------------------------------------------------------- |
 | `PORT`       | `3000`                | Port                                                                |
 | `HOST`       | `0.0.0.0`             | Adresse, auf der gelauscht wird                                     |
-| `PUBLIC_URL` | –                     | Öffentliche Basis-URL für QR-Code/Link, z. B. hinter einem Proxy     |
+| `PUBLIC_URL` | –                     | Öffentliche Basis-URL für QR-Code/Link, z. B. hinter einem Proxy. Darf einen Unterpfad enthalten (`https://example.org/abstimmung`); der Proxy reicht den Pfad dann unverändert durch. |
 | `DATA_FILE`  | `data/sessions.json`  | Speicherort der Abstimmungen (übersteht Neustarts, 7 Tage Aufbewahrung) |
 
 ## Tests
